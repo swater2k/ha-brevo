@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import UTC, datetime, timedelta
 import logging
 from typing import Any
@@ -20,7 +20,7 @@ from .api import (
     BrevoSnapshot,
     EmailEvent,
 )
-from .const import DOMAIN, PROBLEM_EVENT_MAP
+from .const import DOMAIN, PROBLEM_EVENT_MAP, TOLERATED_FAILURES
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -52,6 +52,8 @@ class BrevoCoordinator(DataUpdateCoordinator[BrevoData]):
         # Reauth: Der Schlüssel stimmt, und Home Assistant würde sonst das
         # Abfragen einstellen, bis jemand einen neuen Schlüssel einträgt.
         self.ip_block: str | None = None
+        # Abrufe in Folge, die fehlgeschlagen sind (0 nach jedem Erfolg).
+        self.consecutive_failures = 0
 
     async def _async_update_data(self) -> BrevoData:
         try:
@@ -62,9 +64,31 @@ class BrevoCoordinator(DataUpdateCoordinator[BrevoData]):
         except BrevoAuthError as err:
             raise ConfigEntryAuthFailed(str(err)) from err
         except BrevoError as err:
-            raise UpdateFailed(str(err)) from err
+            return self._bridge_or_fail(err)
         self.ip_block = None
+        self.consecutive_failures = 0
         return self._process(snapshot)
+
+    def _bridge_or_fail(self, err: BrevoError) -> BrevoData:
+        """Vorübergehende Fehler (Timeout, 5xx, Ratelimit) einmal überbrücken.
+
+        Ein einzelner verpasster Abruf soll weder die Entitäten auf „nicht
+        verfügbar“ setzen noch „API erreichbar“ ausschalten: Bei langem
+        Abrufintervall würde sonst jede Zeitüberschreitung für ein ganzes
+        Intervall als Ausfall erscheinen. Zugriffsfehler (Schlüssel, gesperrte
+        IP) kommen nicht hierher, sie werden sofort gemeldet.
+        """
+        self.consecutive_failures += 1
+        if self.data is not None and self.consecutive_failures <= TOLERATED_FAILURES:
+            _LOGGER.warning(
+                "Brevo-Abruf fehlgeschlagen (%s); die letzten Daten bleiben bestehen, "
+                "nächster Versuch in %s",
+                err,
+                self.update_interval,
+            )
+            # Keine Ereignisse erneut auslösen: new_problems gehörte zum früheren Abruf.
+            return replace(self.data, new_problems=[])
+        raise UpdateFailed(str(err)) from err
 
     def _process(self, snapshot: BrevoSnapshot) -> BrevoData:
         account = snapshot.account

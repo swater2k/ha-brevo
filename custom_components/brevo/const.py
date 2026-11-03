@@ -16,6 +16,9 @@ DEFAULT_CREDITS_THRESHOLD: Final = 50
 
 API_BASE: Final = "https://api.brevo.com/v3"
 REQUEST_TIMEOUT: Final = 20
+# Fehlgeschlagene Abrufe in Folge, die mit den letzten Daten überbrückt werden.
+# Erst der nächste Fehlschlag macht die API als nicht erreichbar sichtbar.
+TOLERATED_FAILURES: Final = 1
 EVENT_LIMIT: Final = 100
 
 # Ereignisse, die eine Zustellung verhindert oder gefährdet haben.

@@ -227,7 +227,9 @@ class BrevoClient:
         except BrevoError:
             raise
         except (TimeoutError, aiohttp.ClientError) as err:
-            raise BrevoConnectionError(f"Brevo nicht erreichbar: {err}") from err
+            raise BrevoConnectionError(
+            f"Brevo nicht erreichbar: {str(err) or type(err).__name__}"
+        ) from err
         except ValueError as err:
             raise BrevoError("Brevo liefert kein JSON") from err
         if not isinstance(data, dict):

@@ -9,8 +9,9 @@ from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.helpers import entity_registry as er, issue_registry as ir
+import pytest
 
-from custom_components.brevo.api import Report
+from custom_components.brevo.api import BrevoConnectionError, Report
 from custom_components.brevo.const import DOMAIN
 
 from .conftest import ACCOUNT, API, API_KEY, EVENTS, REPORT_24H
@@ -258,3 +259,106 @@ async def test_config_flow_ip_block(hass: HomeAssistant, aioclient_mock) -> None
     aioclient_mock.get(f"{API}/account", status=401, json=IP_BLOCK)
     result = await hass.config_entries.flow.async_configure(result["flow_id"], {"api_key": API_KEY})
     assert result["errors"] == {"base": "ip_not_authorized"}
+
+
+async def _fail_requests(mock_brevo) -> None:
+    mock_brevo.clear_requests()
+    for path in ("/account", "/smtp/statistics/aggregatedReport", "/smtp/statistics/events"):
+        mock_brevo.get(f"{API}{path}", exc=TimeoutError())
+
+
+def _serve_requests(mock_brevo, events=EVENTS) -> None:
+    mock_brevo.clear_requests()
+    mock_brevo.get(f"{API}/account", json=ACCOUNT)
+    mock_brevo.get(f"{API}/smtp/statistics/aggregatedReport", json=REPORT_24H)
+    mock_brevo.get(f"{API}/smtp/statistics/events", json=events)
+
+
+async def test_single_failed_poll_is_bridged(hass: HomeAssistant, mock_brevo, config_entry) -> None:
+    """Ein verpasster Abruf lässt Werte und „API erreichbar“ unverändert."""
+    await _setup(hass, config_entry)
+    coordinator = config_entry.runtime_data.coordinator
+    credits_before = hass.states.get("sensor.brevo_e_mail_credits").state
+
+    await _fail_requests(mock_brevo)
+    await coordinator.async_refresh()
+    await hass.async_block_till_done()
+
+    assert coordinator.last_update_success
+    assert coordinator.consecutive_failures == 1
+    assert hass.states.get("binary_sensor.brevo_api_reachable").state == "on"
+    assert hass.states.get("sensor.brevo_e_mail_credits").state == credits_before
+
+
+async def test_second_failed_poll_marks_unreachable(
+    hass: HomeAssistant, mock_brevo, config_entry
+) -> None:
+    await _setup(hass, config_entry)
+    coordinator = config_entry.runtime_data.coordinator
+
+    await _fail_requests(mock_brevo)
+    await coordinator.async_refresh()
+    await coordinator.async_refresh()
+    await hass.async_block_till_done()
+
+    assert not coordinator.last_update_success
+    assert coordinator.consecutive_failures == 2
+    assert hass.states.get("binary_sensor.brevo_api_reachable").state == "off"
+
+    # Erfolgreicher Abruf: alles wieder da, Zähler zurückgesetzt
+    _serve_requests(mock_brevo)
+    await coordinator.async_refresh()
+    await hass.async_block_till_done()
+
+    assert coordinator.last_update_success
+    assert coordinator.consecutive_failures == 0
+    assert hass.states.get("binary_sensor.brevo_api_reachable").state == "on"
+
+
+async def test_bridged_poll_does_not_repeat_events(
+    hass: HomeAssistant, mock_brevo, config_entry
+) -> None:
+    """Beim Überbrücken darf ein zuvor gemeldetes Problem nicht erneut feuern."""
+    await _setup(hass, config_entry)
+    coordinator = config_entry.runtime_data.coordinator
+    seen: list[str] = []
+
+    @callback
+    def _listener(event) -> None:
+        new = event.data["new_state"]
+        if new and new.entity_id == "event.brevo_delivery_event" and "event_type" in new.attributes:
+            seen.append(new.attributes["event_type"])
+
+    hass.bus.async_listen("state_changed", _listener)
+
+    events = copy.deepcopy(EVENTS)
+    events["events"].insert(
+        0,
+        {
+            "email": "neu@example.com",
+            "date": "2026-09-17T22:00:00.000+02:00",
+            "subject": "Authelia – Anmeldung",
+            "messageId": "<202609172200.3@smtp-relay.brevo.com>",
+            "event": "blocked",
+            "reason": "blocked contact",
+        },
+    )
+    _serve_requests(mock_brevo, events)
+    await coordinator.async_refresh()
+    await hass.async_block_till_done()
+    assert seen == ["blocked"]
+
+    await _fail_requests(mock_brevo)
+    await coordinator.async_refresh()
+    await hass.async_block_till_done()
+    assert seen == ["blocked"]  # nicht erneut ausgelöst
+
+
+async def test_timeout_message_is_not_empty(hass: HomeAssistant, mock_brevo, config_entry) -> None:
+    """TimeoutError hat keinen Text; die Meldung soll trotzdem die Art nennen."""
+    await _setup(hass, config_entry)
+    await _fail_requests(mock_brevo)
+    client = config_entry.runtime_data.coordinator.client
+
+    with pytest.raises(BrevoConnectionError, match="TimeoutError"):
+        await client.account()

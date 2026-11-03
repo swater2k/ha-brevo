@@ -126,6 +126,7 @@ Both disappear on their own once the cause is gone.
 - **Hard bounces stay blocked.** Brevo keeps rejecting an address until you remove it from the blocked contacts list, so a single typo keeps showing up.
 - **Aggregated values come from Brevo**, not from Home Assistant. They are therefore correct even after a restart.
 - **The 24 h and 7 day windows** are calendar based on Brevo's side (`days=1`, `days=7`).
+- **A single failed poll is bridged.** Timeouts and temporary API errors keep the last values; "API reachable" only turns off after a second failed poll in a row. Invalid keys and a blocked IP address are reported immediately.
 - **Rate limits**: one poll makes four API calls. The default interval of 15 minutes stays far below Brevo's limits.
 
 ## Removal

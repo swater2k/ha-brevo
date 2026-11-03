@@ -30,6 +30,7 @@ async def async_get_config_entry_diagnostics(
             "options": dict(entry.options),
         },
         "last_update_success": coordinator.last_update_success,
+        "consecutive_failures": coordinator.consecutive_failures,
         "fetched_at": data.fetched_at.isoformat() if data else None,
         "values": {k: str(v) for k, v in values.items()},
         "event_count": len(data.snapshot.events) if data else None,
