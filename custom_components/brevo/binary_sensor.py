@@ -1,5 +1,3 @@
-"""Binary-Sensoren."""
-
 from __future__ import annotations
 
 from homeassistant.components.binary_sensor import BinarySensorDeviceClass, BinarySensorEntity
@@ -30,8 +28,6 @@ async def async_setup_entry(
 
 
 class BrevoApiReachable(BrevoEntity, BinarySensorEntity):
-    """Ob die Brevo-API antwortet."""
-
     _attr_translation_key = "api_reachable"
     _attr_device_class = BinarySensorDeviceClass.CONNECTIVITY
     _attr_entity_category = EntityCategory.DIAGNOSTIC
@@ -49,8 +45,6 @@ class BrevoApiReachable(BrevoEntity, BinarySensorEntity):
 
 
 class BrevoDeliveryProblem(BrevoEntity, BinarySensorEntity):
-    """An, wenn in 24 h Mails hart abgewiesen oder blockiert wurden."""
-
     _attr_translation_key = "delivery_problem"
     _attr_device_class = BinarySensorDeviceClass.PROBLEM
 
@@ -64,8 +58,6 @@ class BrevoDeliveryProblem(BrevoEntity, BinarySensorEntity):
 
 
 class BrevoRelayEnabled(BrevoEntity, BinarySensorEntity):
-    """Ob der SMTP-Relay des Kontos aktiv ist."""
-
     _attr_translation_key = "relay_enabled"
     _attr_entity_category = EntityCategory.DIAGNOSTIC
 

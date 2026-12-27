@@ -1,5 +1,3 @@
-"""Diagnose-Download."""
-
 from __future__ import annotations
 
 from typing import Any
@@ -19,7 +17,7 @@ async def async_get_config_entry_diagnostics(
     coordinator = entry.runtime_data.coordinator
     data = coordinator.data
     values = dict(data.values) if data else {}
-    # Empfängeradresse des letzten Problems nicht mit ausgeben
+    # Das letzte Problem enthält die Adresse eines Empfängers.
     if values.get("last_problem_details"):
         details = dict(values["last_problem_details"])
         details.pop("email", None)

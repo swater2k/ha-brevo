@@ -1,5 +1,3 @@
-"""Coordinator: pollt Brevo und leitet neue Zustellprobleme als Ereignisse ab."""
-
 from __future__ import annotations
 
 from dataclasses import dataclass, replace
@@ -48,11 +46,9 @@ class BrevoCoordinator(DataUpdateCoordinator[BrevoData]):
         )
         self.client = client
         self._seen: set[str] | None = None
-        # Gesetzt, solange Brevo die öffentliche IP blockiert. Bewusst kein
-        # Reauth: Der Schlüssel stimmt, und Home Assistant würde sonst das
-        # Abfragen einstellen, bis jemand einen neuen Schlüssel einträgt.
+        # Hier ist kein Reauth richtig: Der Schlüssel ist gültig. Bei einem Reauth fragt Home
+        # Assistant nicht mehr ab, bis der Benutzer einen neuen Schlüssel eingibt.
         self.ip_block: str | None = None
-        # Abrufe in Folge, die fehlgeschlagen sind (0 nach jedem Erfolg).
         self.consecutive_failures = 0
 
     async def _async_update_data(self) -> BrevoData:
@@ -60,7 +56,7 @@ class BrevoCoordinator(DataUpdateCoordinator[BrevoData]):
             snapshot = await self.client.snapshot()
         except BrevoIpNotAuthorizedError as err:
             self.ip_block = str(err) or "IP not authorized"
-            raise UpdateFailed(f"Brevo blockiert die öffentliche IP: {err}") from err
+            raise UpdateFailed(f"Brevo sperrt die öffentliche IP-Adresse: {err}") from err
         except BrevoAuthError as err:
             raise ConfigEntryAuthFailed(str(err)) from err
         except BrevoError as err:
@@ -70,23 +66,22 @@ class BrevoCoordinator(DataUpdateCoordinator[BrevoData]):
         return self._process(snapshot)
 
     def _bridge_or_fail(self, err: BrevoError) -> BrevoData:
-        """Vorübergehende Fehler (Timeout, 5xx, Ratelimit) einmal überbrücken.
+        """Behält bei einem einzelnen vorübergehenden Fehler die letzten Daten.
 
-        Ein einzelner verpasster Abruf soll weder die Entitäten auf „nicht
-        verfügbar“ setzen noch „API erreichbar“ ausschalten: Bei langem
-        Abrufintervall würde sonst jede Zeitüberschreitung für ein ganzes
-        Intervall als Ausfall erscheinen. Zugriffsfehler (Schlüssel, gesperrte
-        IP) kommen nicht hierher, sie werden sofort gemeldet.
+        Bei einem langen Intervall zeigt sonst jede Zeitüberschreitung einen Ausfall für das ganze
+        Intervall. Fehler beim Zugriff (Schlüssel oder gesperrte IP-Adresse) meldet die
+        Integration sofort.
         """
         self.consecutive_failures += 1
         if self.data is not None and self.consecutive_failures <= TOLERATED_FAILURES:
             _LOGGER.warning(
-                "Brevo-Abruf fehlgeschlagen (%s); die letzten Daten bleiben bestehen, "
-                "nächster Versuch in %s",
+                "Der Abruf von Brevo ist fehlgeschlagen (%s). Die letzten Daten bleiben "
+                "erhalten. Nächster Versuch in %s",
                 err,
                 self.update_interval,
             )
-            # Keine Ereignisse erneut auslösen: new_problems gehörte zum früheren Abruf.
+            # Die Einträge in new_problems gehören zum früheren Abruf. Sie dürfen kein zweites
+            # Ereignis auslösen.
             return replace(self.data, new_problems=[])
         raise UpdateFailed(str(err)) from err
 
@@ -132,7 +127,6 @@ class BrevoCoordinator(DataUpdateCoordinator[BrevoData]):
             else None
         )
 
-        # Nur Ereignisse melden, die seit dem letzten Abruf dazugekommen sind.
         new_problems: list[EmailEvent] = []
         keys = {event.key for event in problems}
         if self._seen is not None:

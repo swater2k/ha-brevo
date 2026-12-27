@@ -1,5 +1,3 @@
-"""Setup, Entitäten, Ereignisse, Repairs und Flows."""
-
 from __future__ import annotations
 
 import copy
@@ -25,7 +23,7 @@ async def _setup(hass: HomeAssistant, entry) -> None:
 
 def test_report_derived_values() -> None:
     report = Report.from_json(REPORT_24H)
-    assert report.problems == 2  # hard bounce + blocked
+    assert report.problems == 2
     assert report.delivery_rate == 83.3
     assert Report().delivery_rate is None
 
@@ -34,7 +32,6 @@ async def test_entities(hass: HomeAssistant, mock_brevo, config_entry) -> None:
     await _setup(hass, config_entry)
     assert config_entry.state is ConfigEntryState.LOADED
 
-    # API-Schlüssel wird als Header gesendet
     assert mock_brevo.mock_calls[0][3]["api-key"] == API_KEY
 
     credits = hass.states.get("sensor.brevo_e_mail_credits")
@@ -46,8 +43,8 @@ async def test_entities(hass: HomeAssistant, mock_brevo, config_entry) -> None:
     assert hass.states.get("sensor.brevo_plan").state == "free"
 
     problem = hass.states.get("sensor.brevo_last_delivery_problem")
-    assert problem.state.startswith("2026-09-17T19:14")  # in UTC umgerechnet
-    assert problem.attributes["event"] == "hard_bounce"  # aus hardBounces übersetzt
+    assert problem.state.startswith("2026-09-17T19:14")
+    assert problem.attributes["event"] == "hard_bounce"
     assert problem.attributes["reason"] == "unknown user"
     assert problem.attributes["email"] == "bounce@example.com"
 
@@ -91,7 +88,7 @@ async def test_new_problem_fires_event(hass: HomeAssistant, mock_brevo, config_e
     await config_entry.runtime_data.coordinator.async_refresh()
     await hass.async_block_till_done()
 
-    assert [e["event_type"] for e in seen] == ["blocked"]  # Brevo-Name in HA-Typ übersetzt
+    assert [e["event_type"] for e in seen] == ["blocked"]
     assert seen[0]["email"] == "neu@example.com"
     assert seen[0]["reason"] == "blocked contact"
 
@@ -101,7 +98,7 @@ async def test_repairs(hass: HomeAssistant, mock_brevo, config_entry) -> None:
     issues = ir.async_get(hass)
     eid = config_entry.entry_id
 
-    # Guthaben 273 liegt über der Schwelle 50
+    # Das Guthaben 273 liegt über der Schwelle 50.
     assert issues.async_get_issue(DOMAIN, f"credits_low_{eid}") is None
     problems = issues.async_get_issue(DOMAIN, f"delivery_problems_{eid}")
     assert problems is not None and problems.translation_placeholders["problems"] == "2"
@@ -187,7 +184,7 @@ async def test_options_and_diagnostics(hass: HomeAssistant, mock_brevo, config_e
     await hass.async_block_till_done()
     assert result["type"] is FlowResultType.CREATE_ENTRY
     assert config_entry.options == {"scan_interval": 30, "credits_threshold": 300}
-    # Schwelle 300 > 273 Guthaben -> Hinweis erscheint nach dem Reload
+    # Die Schwelle 300 liegt über dem Guthaben 273.
     assert ir.async_get(hass).async_get_issue(DOMAIN, f"credits_low_{config_entry.entry_id}")
 
     diag = await async_get_config_entry_diagnostics(hass, config_entry)
@@ -203,7 +200,6 @@ IP_BLOCK = {
 
 
 async def test_ip_block_is_not_reauth(hass: HomeAssistant, aioclient_mock, config_entry) -> None:
-    """Neue öffentliche IP: kein Reauth, sondern Wiederholen plus Hinweis."""
     aioclient_mock.get(f"{API}/account", status=401, json=IP_BLOCK)
     aioclient_mock.get(f"{API}/smtp/statistics/aggregatedReport", status=401, json=IP_BLOCK)
     aioclient_mock.get(f"{API}/smtp/statistics/events", status=401, json=IP_BLOCK)
@@ -221,7 +217,6 @@ async def test_ip_block_is_not_reauth(hass: HomeAssistant, aioclient_mock, confi
     assert issue is not None and issue.severity is ir.IssueSeverity.ERROR
     assert "203.0.113.9" in issue.translation_placeholders["message"]
 
-    # IP freigegeben -> nächster Versuch klappt, Hinweis verschwindet
     aioclient_mock.clear_requests()
     aioclient_mock.get(f"{API}/account", json=ACCOUNT)
     aioclient_mock.get(f"{API}/smtp/statistics/aggregatedReport", json=REPORT_24H)
@@ -245,7 +240,7 @@ async def test_ip_block_during_operation(hass: HomeAssistant, mock_brevo, config
     await config_entry.runtime_data.coordinator.async_refresh()
     await hass.async_block_till_done()
 
-    assert config_entry.state is ConfigEntryState.LOADED  # läuft weiter und versucht es erneut
+    assert config_entry.state is ConfigEntryState.LOADED
     assert hass.states.get("binary_sensor.brevo_api_reachable").state == "off"
     assert ir.async_get(hass).async_get_issue(
         DOMAIN, f"ip_not_authorized_{config_entry.entry_id}"
@@ -275,7 +270,6 @@ def _serve_requests(mock_brevo, events=EVENTS) -> None:
 
 
 async def test_single_failed_poll_is_bridged(hass: HomeAssistant, mock_brevo, config_entry) -> None:
-    """Ein verpasster Abruf lässt Werte und „API erreichbar“ unverändert."""
     await _setup(hass, config_entry)
     coordinator = config_entry.runtime_data.coordinator
     credits_before = hass.states.get("sensor.brevo_e_mail_credits").state
@@ -305,7 +299,6 @@ async def test_second_failed_poll_marks_unreachable(
     assert coordinator.consecutive_failures == 2
     assert hass.states.get("binary_sensor.brevo_api_reachable").state == "off"
 
-    # Erfolgreicher Abruf: alles wieder da, Zähler zurückgesetzt
     _serve_requests(mock_brevo)
     await coordinator.async_refresh()
     await hass.async_block_till_done()
@@ -318,7 +311,6 @@ async def test_second_failed_poll_marks_unreachable(
 async def test_bridged_poll_does_not_repeat_events(
     hass: HomeAssistant, mock_brevo, config_entry
 ) -> None:
-    """Beim Überbrücken darf ein zuvor gemeldetes Problem nicht erneut feuern."""
     await _setup(hass, config_entry)
     coordinator = config_entry.runtime_data.coordinator
     seen: list[str] = []
@@ -351,11 +343,10 @@ async def test_bridged_poll_does_not_repeat_events(
     await _fail_requests(mock_brevo)
     await coordinator.async_refresh()
     await hass.async_block_till_done()
-    assert seen == ["blocked"]  # nicht erneut ausgelöst
+    assert seen == ["blocked"]
 
 
 async def test_timeout_message_is_not_empty(hass: HomeAssistant, mock_brevo, config_entry) -> None:
-    """TimeoutError hat keinen Text; die Meldung soll trotzdem die Art nennen."""
     await _setup(hass, config_entry)
     await _fail_requests(mock_brevo)
     client = config_entry.runtime_data.coordinator.client

@@ -13,7 +13,7 @@
       },
       "reauth_confirm": {
         "title": "Brevo",
-        "description": "The stored API key was rejected. Enter a valid one.",
+        "description": "Brevo rejected the stored API key. Enter a valid key.",
         "data": {
           "api_key": "API key"
         },
@@ -44,7 +44,7 @@
         },
         "data_description": {
           "scan_interval": "In minutes. Brevo data changes slowly, so 15 minutes is plenty.",
-          "credits_threshold": "Creates a repair issue when fewer e-mail credits are left."
+          "credits_threshold": "Creates a repair issue when you have fewer e-mail credits."
         }
       }
     }
@@ -145,15 +145,15 @@
   "issues": {
     "credits_low": {
       "title": "Brevo e-mail credits running low",
-      "description": "**{title}** has **{credits}** e-mail credits left, below your threshold of {threshold}.\\n\\nOnce the credits are used up, transactional mails are no longer delivered. Top up the account or raise the threshold in the integration options."
+      "description": "**{title}** has **{credits}** e-mail credits. This is less than your threshold of {threshold}.\\n\\nWithout credits, Brevo does not send e-mails. Add credits to the account, or increase the threshold in the options."
     },
     "delivery_problems": {
-      "title": "Brevo could not deliver e-mails",
-      "description": "**{title}** reported **{problems}** delivery problems in the last 24 hours, including hard bounces or blocked recipients.\\n\\nCheck the recipient addresses and the blocked contacts list in Brevo. Hard bounces stay blocked until you remove them."
+      "title": "Brevo did not deliver e-mails",
+      "description": "**{title}** reported **{problems}** delivery problems in the last 24 hours. Causes are, for example, hard bounces or blocked recipients.\\n\\nExamine the addresses and the list of blocked contacts in Brevo. Hard bounces stay blocked until you remove them."
     },
     "ip_not_authorized": {
       "title": "Brevo blocks your public IP address",
-      "description": "Brevo rejects every request of **{title}** because the public IP address is not authorized. This usually happens after your internet connection received a new IP address.\n\nThe API key is still valid, so no re-authentication is needed. In Brevo, open **Settings → Security → Authorized IPs** and authorize the current address, or confirm the verification e-mail Brevo sent you. The integration recovers on its own afterwards.\n\nIf your provider changes the IP address regularly, consider deactivating IP blocking for the account in the same place.\n\nBrevo reported: `{message}`"
+      "description": "Brevo rejects every request of **{title}** because the public IP address does not have authorization. The usual cause is a new IP address for your internet connection.\n\nThe API key is valid. Thus, a new authentication is not necessary. In Brevo, open **Settings → Security → Authorized IPs** and authorize the current address. You can also confirm the e-mail from Brevo. The integration then operates again automatically.\n\nIf your provider changes the IP address frequently, you can turn off IP blocking for the account on the same page. All IP addresses can then use the API key.\n\nBrevo reported: `{message}`"
     }
   }
 }

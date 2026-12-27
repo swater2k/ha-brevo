@@ -1,5 +1,3 @@
-"""Fixtures mit Beispielantworten der Brevo-API v3."""
-
 from __future__ import annotations
 
 from pathlib import Path

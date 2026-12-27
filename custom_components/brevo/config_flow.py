@@ -1,5 +1,3 @@
-"""Config-, Reauth- und Options-Flow."""
-
 from __future__ import annotations
 
 from collections.abc import Mapping
@@ -55,7 +53,7 @@ _KEY_SCHEMA = vol.Schema(
 
 
 async def validate_key(hass: HomeAssistant, api_key: str) -> tuple[Account | None, str | None]:
-    """Gibt (Account, Fehlercode) zurück."""
+    """Liefert (Account, Fehlercode)."""
     client = BrevoClient(async_get_clientsession(hass), api_key)
     try:
         return await client.account(), None

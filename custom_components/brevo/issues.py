@@ -1,5 +1,3 @@
-"""Repair-Hinweise."""
-
 from __future__ import annotations
 
 from homeassistant.config_entries import ConfigEntry
@@ -47,8 +45,7 @@ def _set(
 def async_update_issues(
     hass: HomeAssistant, entry: ConfigEntry, coordinator: BrevoCoordinator
 ) -> None:
-    # Vor der Frühausstiegsprüfung: dieser Hinweis gilt gerade dann, wenn der
-    # Abruf fehlschlägt.
+    # Dieser Hinweis gilt auch bei einem fehlgeschlagenen Abruf. Deshalb steht er vor dem return.
     _set(
         hass,
         entry,

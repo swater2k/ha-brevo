@@ -1,5 +1,3 @@
-"""Brevo-Integration für Home Assistant."""
-
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -34,8 +32,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: BrevoConfigEntry) -> boo
     try:
         await coordinator.async_config_entry_first_refresh()
     finally:
-        # Auch bei ConfigEntryNotReady: den IP-Hinweis sofort zeigen, statt
-        # still in setup_retry zu hängen.
+        # Der Hinweis zur IP-Adresse muss auch bei ConfigEntryNotReady sofort erscheinen.
         async_update_issues(hass, entry, coordinator)
 
     entry.runtime_data = BrevoRuntimeData(coordinator)
@@ -60,7 +57,7 @@ async def async_unload_entry(hass: HomeAssistant, entry: BrevoConfigEntry) -> bo
 
 
 async def async_remove_entry(hass: HomeAssistant, entry: BrevoConfigEntry) -> None:
-    """Hinweise auch dann entfernen, wenn der Eintrag nie geladen war."""
+    """Entfernt die Hinweise auch dann, wenn der Eintrag nie geladen war."""
     from .issues import async_remove_issues
 
     async_remove_issues(hass, entry)

@@ -1,5 +1,3 @@
-"""Event-Entity für neue Zustellprobleme."""
-
 from __future__ import annotations
 
 from homeassistant.components.event import EventEntity
@@ -23,12 +21,6 @@ async def async_setup_entry(
 
 
 class BrevoDeliveryEvent(BrevoEntity, EventEntity):
-    """Feuert pro neuem Bounce, Block oder Spam-Report.
-
-    Die Ereignisse stammen aus ``/smtp/statistics/events`` und tragen
-    Empfänger, Betreff und den Grund der Ablehnung.
-    """
-
     _attr_translation_key = "delivery"
 
     def __init__(self, coordinator: BrevoCoordinator, entry: BrevoConfigEntry) -> None:

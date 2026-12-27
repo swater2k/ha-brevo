@@ -1,5 +1,3 @@
-"""Konstanten der Brevo-Integration."""
-
 from __future__ import annotations
 
 from typing import Final
@@ -16,14 +14,12 @@ DEFAULT_CREDITS_THRESHOLD: Final = 50
 
 API_BASE: Final = "https://api.brevo.com/v3"
 REQUEST_TIMEOUT: Final = 20
-# Fehlgeschlagene Abrufe in Folge, die mit den letzten Daten überbrückt werden.
-# Erst der nächste Fehlschlag macht die API als nicht erreichbar sichtbar.
+# Bei so vielen Fehlern in Folge behält die Integration die letzten Daten. Danach zeigt sie die
+# API als nicht erreichbar.
 TOLERATED_FAILURES: Final = 1
 EVENT_LIMIT: Final = 100
 
-# Ereignisse, die eine Zustellung verhindert oder gefährdet haben.
-# Brevo liefert CamelCase; Home Assistant erlaubt als Übersetzungsschlüssel
-# nur Kleinbuchstaben, deshalb die Zuordnung auf eigene Typen.
+# Brevo liefert CamelCase. Home Assistant erlaubt in Übersetzungsschlüsseln nur Kleinbuchstaben.
 PROBLEM_EVENT_MAP: Final = {
     "hardBounces": "hard_bounce",
     "hardBounce": "hard_bounce",

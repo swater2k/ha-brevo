@@ -13,7 +13,7 @@
       },
       "reauth_confirm": {
         "title": "Brevo",
-        "description": "Der hinterlegte API-Schlüssel wurde abgelehnt. Bitte einen gültigen eingeben.",
+        "description": "Brevo akzeptiert den gespeicherten API-Schlüssel nicht. Gib einen gültigen Schlüssel ein.",
         "data": {
           "api_key": "API-Schlüssel"
         },
@@ -144,12 +144,12 @@
   },
   "issues": {
     "credits_low": {
-      "title": "Brevo-E-Mail-Guthaben wird knapp",
-      "description": "**{title}** hat noch **{credits}** E-Mail-Guthaben, unterhalb deiner Schwelle von {threshold}.\\n\\nIst das Guthaben aufgebraucht, werden keine transaktionalen Mails mehr zugestellt. Lade das Konto auf oder hebe die Schwelle in den Optionen an."
+      "title": "Das E-Mail-Guthaben bei Brevo ist niedrig",
+      "description": "**{title}** hat noch **{credits}** E-Mail-Guthaben. Das ist weniger als deine Schwelle von {threshold}.\\n\\nOhne Guthaben sendet Brevo keine E-Mails. Lade das Konto auf oder \u00e4ndere die Schwelle in den Optionen."
     },
     "delivery_problems": {
       "title": "Brevo konnte E-Mails nicht zustellen",
-      "description": "**{title}** meldet **{problems}** Zustellprobleme in den letzten 24 Stunden, darunter Hard Bounces oder blockierte Empfänger.\\n\\nPrüfe die Empfängeradressen und die Liste blockierter Kontakte in Brevo. Hard Bounces bleiben gesperrt, bis du sie entfernst."
+      "description": "**{title}** meldet **{problems}** Zustellprobleme in den letzten 24 Stunden. Ursachen sind zum Beispiel Hard Bounces oder blockierte Empfänger.\\n\\nPrüfe die Empfängeradressen und die Liste blockierter Kontakte in Brevo. Hard Bounces bleiben gesperrt, bis du sie entfernst."
     },
     "ip_not_authorized": {
       "title": "Brevo blockiert deine öffentliche IP-Adresse",

@@ -1,5 +1,3 @@
-"""Sensoren."""
-
 from __future__ import annotations
 
 from collections.abc import Callable
@@ -43,12 +41,10 @@ _PERCENT: dict[str, Any] = {
 }
 
 SENSORS: tuple[BrevoSensorDescription, ...] = (
-    # Kontingent
     _d("email_credits", state_class=MEAS, icon="mdi:email-check",
        attrs_fn=lambda d: {"plan": d.values.get("plan_type")}),
     _d("sms_credits", state_class=MEAS, icon="mdi:message-text",
        entity_registry_enabled_default=False),
-    # Zustellung, 24 h
     _d("requests_24h", state_class=MEAS, icon="mdi:email-arrow-right"),
     _d("delivered_24h", state_class=MEAS, icon="mdi:email-check",
        entity_registry_enabled_default=False),
@@ -67,16 +63,13 @@ SENSORS: tuple[BrevoSensorDescription, ...] = (
        entity_registry_enabled_default=False),
     _d("clicks_24h", state_class=MEAS, icon="mdi:cursor-default-click",
        entity_registry_enabled_default=False),
-    # Zustellung, 7 Tage
     _d("requests_7d", state_class=MEAS, icon="mdi:email-arrow-right"),
     _d("problems_7d", state_class=MEAS, icon="mdi:email-alert",
        entity_registry_enabled_default=False),
     _d("delivery_rate_7d", icon="mdi:chart-donut", entity_registry_enabled_default=False,
        **_PERCENT),
-    # Letztes Problem
     _d("last_problem", device_class=SensorDeviceClass.TIMESTAMP, icon="mdi:email-alert",
        attrs_fn=lambda d: d.values.get("last_problem_details")),
-    # Diagnose
     _d("plan_type", entity_category=DIAG, icon="mdi:card-account-details-outline"),
     _d("relay_host", entity_category=DIAG, icon="mdi:server-network",
        entity_registry_enabled_default=False),

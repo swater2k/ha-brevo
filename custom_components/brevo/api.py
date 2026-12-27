@@ -1,13 +1,4 @@
-"""Async-Client für die Brevo-API v3.
-
-Genutzt werden ausschließlich lesende Endpunkte:
-
-* ``GET /v3/account`` – Plan und verbleibende Credits
-* ``GET /v3/smtp/statistics/aggregatedReport`` – Kennzahlen über einen Zeitraum
-* ``GET /v3/smtp/statistics/events`` – einzelne Ereignisse (Bounces, Blocks, ...)
-
-Der API-Schlüssel wird im Header ``api-key`` übertragen.
-"""
+"""Client für die Brevo-API v3. Er nutzt nur lesende Endpunkte."""
 
 from __future__ import annotations
 
@@ -22,34 +13,31 @@ from .const import API_BASE, EVENT_LIMIT, REQUEST_TIMEOUT
 
 
 class BrevoError(Exception):
-    """Basisfehler."""
+    pass
 
 
 class BrevoConnectionError(BrevoError):
-    """Brevo nicht erreichbar oder Zeitüberschreitung."""
+    pass
 
 
 class BrevoAuthError(BrevoError):
-    """API-Schlüssel fehlt, ist ungültig oder hat zu wenig Rechte."""
+    pass
 
 
 class BrevoIpNotAuthorizedError(BrevoError):
-    """Brevo blockiert die öffentliche IP (Sicherheitsfunktion "Authorized IPs").
+    """Brevo sperrt die öffentliche IP-Adresse (Funktion „Authorized IPs“).
 
-    Der Schlüssel ist gültig – ein neuer Schlüssel hilft deshalb nicht.
-    Tritt typischerweise auf, wenn sich die öffentliche IP des Anschlusses
-    ändert, etwa nach einer Zwangstrennung oder einem Router-Neustart.
+    Der API-Schlüssel ist gültig. Ein neuer Schlüssel hilft deshalb nicht. Der Fehler tritt auf,
+    wenn sich die öffentliche IP-Adresse ändert.
     """
 
 
 class BrevoRateLimitError(BrevoError):
-    """Zu viele Anfragen (HTTP 429)."""
+    pass
 
 
 @dataclass(frozen=True, slots=True)
 class Account:
-    """Ausgewertete Antwort von ``/account``."""
-
     organization_id: str | None
     company: str | None
     email_credits: float | None
@@ -81,8 +69,6 @@ class Account:
 
 @dataclass(frozen=True, slots=True)
 class Report:
-    """Aggregierte Kennzahlen eines Zeitraums."""
-
     requests: float = 0.0
     delivered: float = 0.0
     hard_bounces: float = 0.0
@@ -113,7 +99,6 @@ class Report:
 
     @property
     def problems(self) -> float:
-        """Alles, was eine Zustellung verhindert hat."""
         return self.hard_bounces + self.soft_bounces + self.blocked + self.invalid
 
     @property
@@ -125,8 +110,6 @@ class Report:
 
 @dataclass(frozen=True, slots=True)
 class EmailEvent:
-    """Einzelnes Ereignis aus ``/smtp/statistics/events``."""
-
     event: str
     email: str | None
     date: str | None
@@ -154,8 +137,6 @@ class EmailEvent:
 
 @dataclass(slots=True)
 class BrevoSnapshot:
-    """Ein vollständiger Abruf."""
-
     account: Account
     report_24h: Report
     report_7d: Report
@@ -177,7 +158,6 @@ def _is_ip_block(message: str) -> bool:
 
 
 async def _error_message(resp: aiohttp.ClientResponse) -> str:
-    """Fehlertext von Brevo auslesen (JSON ``message`` oder Rohtext)."""
     try:
         body = await resp.text()
     except aiohttp.ClientError:
@@ -199,8 +179,6 @@ def _float(value: Any) -> float | None:
 
 
 class BrevoClient:
-    """Dünner Wrapper um die lesenden Endpunkte."""
-
     def __init__(
         self, session: aiohttp.ClientSession, api_key: str, timeout: float = REQUEST_TIMEOUT
     ) -> None:
@@ -218,9 +196,10 @@ class BrevoClient:
                     message = await _error_message(resp)
                     if _is_ip_block(message):
                         raise BrevoIpNotAuthorizedError(message)
-                    raise BrevoAuthError(message or "API-Schlüssel ungültig oder ohne Berechtigung")
+                    raise BrevoAuthError(message or "Der API-Schlüssel ist ungültig oder hat "
+                                                    "keine Berechtigung")
                 if resp.status == 429:
-                    raise BrevoRateLimitError("Brevo-Ratelimit erreicht")
+                    raise BrevoRateLimitError("Das Ratelimit von Brevo ist erreicht")
                 if resp.status >= 400:
                     raise BrevoError(f"Brevo antwortet mit HTTP {resp.status}")
                 data = await resp.json(content_type=None)
@@ -228,7 +207,7 @@ class BrevoClient:
             raise
         except (TimeoutError, aiohttp.ClientError) as err:
             raise BrevoConnectionError(
-            f"Brevo nicht erreichbar: {str(err) or type(err).__name__}"
+            f"Brevo ist nicht erreichbar: {str(err) or type(err).__name__}"
         ) from err
         except ValueError as err:
             raise BrevoError("Brevo liefert kein JSON") from err
@@ -251,7 +230,6 @@ class BrevoClient:
         return [EmailEvent.from_json(item) for item in data.get("events") or []]
 
     async def snapshot(self) -> BrevoSnapshot:
-        """Alle Daten eines Abrufs; Ereignisse sind optional."""
         account, report_24h, report_7d = await asyncio.gather(
             self.account(), self.report(1), self.report(7)
         )
